@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760">
+  <rect width="1200" height="760" fill="#f7faf8"/>
+  <rect x="72" y="72" width="1056" height="616" rx="28" fill="#ffffff" stroke="#163b2f" stroke-width="6"/>
+  <text x="112" y="150" font-family="Arial, sans-serif" font-size="46" font-weight="700" fill="#163b2f">Carrier Delay Notice</text>
+  <text x="112" y="220" font-family="Arial, sans-serif" font-size="30" fill="#28443b">Carrier: Maersk Line</text>
+  <text x="112" y="270" font-family="Arial, sans-serif" font-size="30" fill="#28443b">Reference: MAEU-938402771</text>
+  <text x="112" y="320" font-family="Arial, sans-serif" font-size="30" fill="#28443b">Container: MRKU-492018-7</text>
+  <text x="112" y="370" font-family="Arial, sans-serif" font-size="30" fill="#28443b">Origin: NGLOS Lagos</text>
+  <text x="112" y="420" font-family="Arial, sans-serif" font-size="30" fill="#28443b">Destination: NLRTM Rotterdam</text>
+  <text x="112" y="470" font-family="Arial, sans-serif" font-size="30" fill="#28443b">Scheduled Arrival: 2026-06-11T09:00:00Z</text>
+  <text x="112" y="520" font-family="Arial, sans-serif" font-size="30" fill="#28443b">Observed Arrival: 2026-06-14T12:00:00Z</text>
+  <text x="112" y="570" font-family="Arial, sans-serif" font-size="30" fill="#28443b">Confirmed Delay: 75 hours</text>
+  <text x="112" y="630" font-family="Arial, sans-serif" font-size="26" fill="#5d6f68">Source: carrier milestone export, signed 2026-06-14T12:08:20Z</text>
+</svg>

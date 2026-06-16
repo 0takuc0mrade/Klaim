@@ -1,0 +1,10 @@
+MARINE CARGO DELAY POLICY
+
+Policy number: MRC-CRG-2026-00481
+Assured: Northstar Components BV
+Insured route: Singapore (SGSIN) to Rotterdam (NLRTM)
+Insured value: USD 125,000.00
+
+The policy responds when authenticated carrier evidence records a critical
+delay of at least 48 hours. Payout is 25% for 48-71 hours, 50% for 72-119
+hours, 75% for 120-239 hours, and 100% for 240 hours or a declared loss.

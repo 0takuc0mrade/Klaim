@@ -1,0 +1,12 @@
+CARRIER OPERATIONAL NOTICE
+
+Claim reference: CLM-NLRTM-260620-1187
+Container: MAEU-784239160
+Carrier: Maersk
+Vessel/voyage: MAERSK SANTANA / 624W
+Origin: SGSIN
+Destination: NLRTM
+Scheduled arrival: 2026-06-17T08:30:00Z
+Observed arrival: 2026-06-20T11:45:00Z
+Recorded delay: 75 hours
+Status: critical delay

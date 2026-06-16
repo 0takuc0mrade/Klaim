@@ -1,0 +1,54 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 728 >>
+stream
+BT
+/F1 12 Tf
+72 720 Td
+(KLAIM PRIVATE CARGO POLICY) Tj
+0 -24 Td
+(Policy Number: KLM-MARINE-2026-1187) Tj
+0 -18 Td
+(Carrier Reference: MAEU-938402771) Tj
+0 -18 Td
+(Claimant: Aster Commodities Ltd) Tj
+0 -18 Td
+(Origin: NGLOS Lagos) Tj
+0 -18 Td
+(Destination: NLRTM Rotterdam) Tj
+0 -18 Td
+(Insured Value: USD 125,000.00) Tj
+0 -18 Td
+(Trigger: arrival confirmed 48 or more hours after scheduled delivery window.) Tj
+0 -18 Td
+(Payout: 25 percent at 48 hours, 50 percent at 72 hours, 75 percent at 120 hours, 100 percent at 240 hours.) Tj
+0 -18 Td
+(Evidence must include carrier milestone, policy number, container reference, destination, and timestamp.) Tj
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000001020 00000 n 
+trailer
+<< /Root 1 0 R /Size 6 >>
+startxref
+1090
+%%EOF

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Klaim | Private claims evidence desk</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main>
+      <nav>
+        <a class="wordmark" href="/">KLAIM<span>.</span></a>
+        <div class="privacy"><i></i> Local processing only</div>
+      </nav>
+
+      <section class="hero">
+        <p class="eyebrow">PRIVATE CLAIMS EVIDENCE</p>
+        <h1>Your documents stay here.<br />The facts become clear.</h1>
+        <p class="lede">
+          Klaim reads sensitive cargo policies and evidence on your own
+          machine. Local AI extracts the facts. Deterministic rules make the
+          final call.
+        </p>
+      </section>
+
+      <section class="workspace">
+        <form id="analysis-form">
+          <label class="dropzone" for="documents">
+            <span class="drop-title">Drop a policy PDF and evidence image</span>
+            <span class="drop-copy">PDF, PNG, JPEG - processed locally</span>
+            <input
+              id="documents"
+              name="documents"
+              type="file"
+              accept=".pdf,image/*"
+              multiple
+            />
+          </label>
+          <div id="file-list" class="file-list"></div>
+          <button type="submit">Build private claim package</button>
+          <button type="button" class="secondary" id="sample">
+            Run the bundled demonstration
+          </button>
+        </form>
+
+        <article id="result" class="result empty">
+          <div class="result-placeholder">
+            <span>01</span>
+            <p>Evidence and policy findings will appear here.</p>
+          </div>
+        </article>
+      </section>
+
+      <section class="promise">
+        <div><strong>0</strong><span>cloud inference calls</span></div>
+        <div><strong>48h</strong><span>first payout threshold</span></div>
+        <div><strong>Ed25519</strong><span>signed evidence export</span></div>
+      </section>
+    </main>
+    <script src="/app.js" type="module"></script>
+  </body>
+</html>
