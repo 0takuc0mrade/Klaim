@@ -15,6 +15,8 @@ operator's machine rather than sending it to a hosted model.
 
 ## Local pipeline
 
+Klaim does not trust free-form model output. The local QVAC model is constrained to emit JSON using native schema-backed grammar constraints. Klaim then normalizes messy real-world fields such as ports, dates, currencies, and delay text before applying strict Zod validation. Only validated deterministic data reaches the payout engine.
+
 ```text
 policy PDF + evidence image
             |

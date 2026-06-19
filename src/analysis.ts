@@ -85,6 +85,34 @@ export async function analyzeDocuments(
     JSON.stringify(claimPackage, null, 2),
   );
 
+  // Save structured inference log for hackathon submission evidence
+  const inferenceLog = {
+    logVersion: "klaim.inference.v1",
+    timestamp: new Date().toISOString(),
+    claimId,
+    runtime: process.env.KLAIM_RUNTIME === "fixture" ? "fixture" : "qvac",
+    sourceDocuments: uploads.map((u) => ({
+      filename: u.originalname,
+      mimeType: u.mimetype,
+      sizeBytes: u.buffer.length,
+    })),
+    pipeline: {
+      totalDurationMs: Math.round(performance.now() - started),
+      startedAt,
+      completedAt: new Date().toISOString(),
+    },
+    qvacProfiler: runtime.profiler ?? null,
+    extractedEvidence: runtime.evidence,
+    verdict,
+  };
+
+  await mkdir(path.join(dataDir, "logs"), { recursive: true });
+  const logFilename = `inference-${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
+  await writeFile(
+    path.join(dataDir, "logs", logFilename),
+    JSON.stringify(inferenceLog, null, 2),
+  );
+
   return {
     claimPackage,
     metrics: {

@@ -59,6 +59,13 @@ app.use(
     _next: express.NextFunction,
   ) => {
     console.error(error);
+    if (error.name === "EvidenceExtractionError") {
+      response.status(422).json({
+        error: error.message,
+        details: (error as any).firstErrors || (error as any).repairedErrors
+      });
+      return;
+    }
     response.status(500).json({ error: error.message });
   },
 );
