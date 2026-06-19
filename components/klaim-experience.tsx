@@ -15,6 +15,7 @@ import {
   Cpu,
   Download,
   FileCheck2,
+  FileImage,
   FileText,
   Fingerprint,
   GitBranch,
@@ -27,6 +28,7 @@ import {
   ShieldCheck,
   Sparkles,
   TerminalSquare,
+  type LucideIcon,
   UploadCloud,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -46,12 +48,24 @@ type AnalyzeResponse = {
 
 const processingSteps = [
   "OCR",
-  "Local embeddings",
-  "Structured extraction",
-  "Normalization",
+  "Embeddings",
+  "Local extraction",
+  "JSON-schema constraint",
+  "TypeScript normalization",
   "Zod validation",
-  "Payout calculation",
+  "Rules engine",
   "Signed export",
+];
+
+const pipelineLogs = [
+  "qvac.ocr: local image/document text blocks generated",
+  "qvac.embed: evidence vectors ranked against claim triggers",
+  "llama.cpp: structured facts extracted on local runtime",
+  "responseFormat: strict schema-constrained JSON requested",
+  "normalizer.ts: ports, dates, status, and currency canonicalized",
+  "zod: validated evidence contract before payout logic",
+  "policy.ts: deterministic threshold calculation executed",
+  "ed25519: signed package persisted to local .data/claims",
 ];
 
 const badges = [
@@ -102,6 +116,12 @@ const architecture = [
   ["Policy engine", "Threshold rules calculate eligibility and payout"],
   ["Signed package", "Ed25519 export with hashes and profiler logs"],
 ] as const;
+
+const uploadActions: Array<{ label: string; icon: LucideIcon }> = [
+  { label: "Upload Policy", icon: FileText },
+  { label: "Upload Carrier Notice", icon: Route },
+  { label: "Upload Damage Image", icon: FileImage },
+];
 
 const mockPackage: SignedClaimPackage = {
   version: "klaim.claim.v1",
@@ -255,30 +275,448 @@ export function KlaimExperience() {
       <Hero onAnalyze={scrollToApp} onDemo={() => analyze("demo")} isProcessing={isProcessing} />
       <TrustStrip />
       <FeatureGrid />
-      <section ref={appRef} className="mx-auto max-w-7xl py-20">
+      <section ref={appRef} className="mx-auto max-w-[1500px] py-20">
         <SectionKicker eyebrow="WORKING LOCAL DEMO" title="Analyze sensitive evidence without leaving the machine." />
-        <div className="mt-10 grid gap-6 xl:grid-cols-[0.9fr_1.1fr]">
-          <UploadConsole
-            files={files}
-            isProcessing={isProcessing}
-            error={error}
-            onFiles={handleFileChange}
-            onAnalyze={() => analyze("files")}
-            onDemo={() => analyze("demo")}
-          />
-          <ResultConsole
-            facts={facts}
-            result={result}
-            activeStep={activeStep}
-            isProcessing={isProcessing}
-            onDownload={downloadPackage}
-          />
-        </div>
+        <OperatorDashboard
+          files={files}
+          facts={facts}
+          result={result}
+          activeStep={activeStep}
+          isProcessing={isProcessing}
+          error={error}
+          onFiles={handleFileChange}
+          onAnalyze={() => analyze("files")}
+          onDemo={() => analyze("demo")}
+          onDownload={downloadPackage}
+        />
       </section>
       <ScenarioSection />
       <ArchitectureSection />
       <Footer />
     </main>
+  );
+}
+
+function OperatorDashboard({
+  files,
+  facts,
+  result,
+  activeStep,
+  isProcessing,
+  error,
+  onFiles,
+  onAnalyze,
+  onDemo,
+  onDownload,
+}: {
+  files: File[];
+  facts: string[][];
+  result: AnalyzeResponse;
+  activeStep: number;
+  isProcessing: boolean;
+  error: string | null;
+  onFiles: (files: FileList | null) => void;
+  onAnalyze: () => void;
+  onDemo: () => void;
+  onDownload: () => void;
+}) {
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const claim = result.claimPackage;
+
+  function openPicker() {
+    inputRef.current?.click();
+  }
+
+  return (
+    <div className="mt-10 space-y-6">
+      <div className="grid gap-6 xl:grid-cols-[0.88fr_1.05fr_0.92fr]">
+        <EvidenceUploadCard
+          files={files}
+          isProcessing={isProcessing}
+          error={error}
+          inputRef={inputRef}
+          onFiles={onFiles}
+          onPicker={openPicker}
+          onAnalyze={onAnalyze}
+          onDemo={onDemo}
+        />
+        <LocalProcessingTimeline
+          activeStep={activeStep}
+          isProcessing={isProcessing}
+          hasError={Boolean(error)}
+        />
+        <div className="space-y-6">
+          <VerdictPanel result={result} />
+          <ExportPackageCard claim={claim} onDownload={onDownload} />
+        </div>
+      </div>
+      <ExtractedEvidencePanel facts={facts} claim={claim} />
+      <div className="grid gap-6 xl:grid-cols-[1.2fr_.8fr]">
+        <EvidenceCitationsPanel claim={claim} />
+        <ValidationWarningsPanel claim={claim} />
+      </div>
+    </div>
+  );
+}
+
+function EvidenceUploadCard({
+  files,
+  isProcessing,
+  error,
+  inputRef,
+  onFiles,
+  onPicker,
+  onAnalyze,
+  onDemo,
+}: {
+  files: File[];
+  isProcessing: boolean;
+  error: string | null;
+  inputRef: React.RefObject<HTMLInputElement | null>;
+  onFiles: (files: FileList | null) => void;
+  onPicker: () => void;
+  onAnalyze: () => void;
+  onDemo: () => void;
+}) {
+  const queue = files.length ? files : mockFileList();
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 18 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      className="gradient-border rounded-[2rem] p-px"
+    >
+      <div className="relative overflow-hidden rounded-[1.95rem] bg-[#0d0d13] p-5 sm:p-6">
+        <div className="absolute -right-16 -top-16 h-48 w-48 rounded-full bg-violet-500/20 blur-3xl" />
+        <div className="relative flex items-start justify-between gap-5">
+          <div>
+            <div className="inline-flex rounded-full border border-emerald-300/20 bg-emerald-300/10 px-3 py-1 text-xs font-black uppercase tracking-[0.18em] text-emerald-200">
+              Processed locally
+            </div>
+            <h3 className="mt-4 text-2xl font-black tracking-tight">Evidence intake</h3>
+            <p className="mt-2 text-sm leading-6 text-zinc-500">
+              Upload sensitive logistics evidence into the local runtime. Nothing is sent to external AI APIs.
+            </p>
+          </div>
+          <ShieldCheck className="h-8 w-8 shrink-0 text-cyan-200" />
+        </div>
+
+        <label className="relative mt-6 flex cursor-pointer flex-col items-center justify-center rounded-[1.4rem] border border-dashed border-white/15 bg-black/35 p-7 text-center transition hover:border-fuchsia-300/50 hover:bg-fuchsia-300/5">
+          <UploadCloud className="h-11 w-11 text-violet-200" />
+          <span className="mt-4 text-lg font-black">Drop PDF, PNG, or JPG evidence</span>
+          <span className="mt-2 text-sm text-zinc-500">Policy PDFs, carrier notices, bills of lading, and damage photos.</span>
+          <input
+            ref={inputRef}
+            type="file"
+            multiple
+            accept=".pdf,.png,.jpg,.jpeg,image/*"
+            className="sr-only"
+            onChange={(event) => onFiles(event.target.files)}
+          />
+        </label>
+
+        <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
+          {uploadActions.map(({ label, icon: Icon }) => (
+            <button
+              key={label}
+              onClick={onPicker}
+              className="rounded-2xl border border-white/10 bg-white/[0.04] px-3 py-3 text-left text-xs font-bold text-zinc-200 transition hover:border-violet-300/45 hover:bg-violet-300/10"
+            >
+              <Icon className="mb-2 h-4 w-4 text-cyan-200" />
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-6 space-y-3">
+          <div className="flex items-center justify-between text-xs uppercase tracking-[0.2em] text-zinc-500">
+            Evidence queue
+            <span>{queue.length} files</span>
+          </div>
+          {queue.map((file, index) => (
+            <FileQueueRow key={`${file.name}-${index}`} file={file} muted={!files.length} index={index} />
+          ))}
+        </div>
+
+        {error && (
+          <div className="mt-5 rounded-2xl border border-red-400/30 bg-red-500/10 p-4 text-sm text-red-100">
+            {error}
+          </div>
+        )}
+
+        <div className="mt-6 grid gap-3">
+          <button
+            onClick={onAnalyze}
+            disabled={isProcessing || files.length === 0}
+            className="rounded-2xl bg-white px-5 py-4 text-sm font-black text-black transition hover:scale-[1.01] disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {isProcessing ? "Running local pipeline..." : "Analyze Evidence"}
+          </button>
+          <button
+            onClick={onDemo}
+            disabled={isProcessing}
+            className="rounded-2xl border border-white/10 bg-white/[0.045] px-5 py-4 text-sm font-bold text-white transition hover:border-cyan-300/40 hover:bg-cyan-300/10 disabled:opacity-40"
+          >
+            <Sparkles className="mr-2 inline h-4 w-4 text-pink-200" />
+            Run Demo Scenario
+          </button>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+function FileQueueRow({ file, muted, index }: { file: File; muted: boolean; index: number }) {
+  const type = file.type?.includes("pdf")
+    ? "PDF policy"
+    : file.type?.startsWith("image/")
+      ? "Image evidence"
+      : "Local file";
+  return (
+    <motion.div
+      initial={{ opacity: 0, x: -10 }}
+      animate={{ opacity: 1, x: 0 }}
+      transition={{ delay: index * 0.04 }}
+      className={cn(
+        "flex items-center justify-between gap-4 rounded-2xl border border-white/8 bg-white/[0.035] p-4",
+        muted && "opacity-55",
+      )}
+    >
+      <div className="flex min-w-0 items-center gap-3">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/[0.06]">
+          {file.type?.startsWith("image/") ? (
+            <ImageIcon className="h-5 w-5 text-pink-200" />
+          ) : (
+            <FileText className="h-5 w-5 text-cyan-200" />
+          )}
+        </div>
+        <div className="min-w-0">
+          <div className="truncate text-sm font-bold text-zinc-100">{file.name}</div>
+          <div className="text-xs text-zinc-500">{type} · {formatBytes(file.size)}</div>
+        </div>
+      </div>
+      <span className="rounded-full border border-emerald-300/20 bg-emerald-300/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-emerald-200">
+        queued
+      </span>
+    </motion.div>
+  );
+}
+
+function LocalProcessingTimeline({
+  activeStep,
+  isProcessing,
+  hasError,
+}: {
+  activeStep: number;
+  isProcessing: boolean;
+  hasError: boolean;
+}) {
+  return (
+    <div className="glass-card rounded-[2rem] p-5 sm:p-6">
+      <div className="mb-5 flex items-center justify-between">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.24em] text-cyan-300">Local pipeline</p>
+          <h3 className="mt-2 text-2xl font-black">Processing timeline</h3>
+        </div>
+        <TerminalSquare className={cn("h-8 w-8 text-violet-200", isProcessing && "animate-pulse")} />
+      </div>
+      <div className="space-y-3">
+        {processingSteps.map((step, index) => {
+          const status = stageStatus(index, activeStep, isProcessing, hasError);
+          return (
+            <motion.div
+              key={step}
+              animate={{ opacity: status === "pending" ? 0.5 : 1, y: status === "running" ? -2 : 0 }}
+              className={cn(
+                "rounded-2xl border p-4 transition",
+                status === "success" && "border-emerald-300/20 bg-emerald-300/[0.06]",
+                status === "running" && "border-cyan-300/30 bg-cyan-300/[0.08] shadow-[0_0_35px_rgba(34,211,238,.12)]",
+                status === "pending" && "border-white/8 bg-black/20",
+                status === "error" && "border-red-300/30 bg-red-400/[0.08]",
+              )}
+            >
+              <div className="flex items-center gap-3">
+                <span className={cn(
+                  "flex h-8 w-8 items-center justify-center rounded-full border text-xs font-black",
+                  status === "success" && "border-emerald-300/40 bg-emerald-300/15 text-emerald-200",
+                  status === "running" && "border-cyan-300/50 bg-cyan-300/15 text-cyan-100",
+                  status === "pending" && "border-white/10 text-zinc-600",
+                  status === "error" && "border-red-300/50 bg-red-400/15 text-red-100",
+                )}>
+                  {status === "success" ? <Check className="h-4 w-4" /> : index + 1}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="font-black text-zinc-100">{step}</span>
+                    <span className="text-[10px] font-black uppercase tracking-[0.18em] text-zinc-500">{status}</span>
+                  </div>
+                  <p className="mt-1 truncate font-mono text-xs text-zinc-500">{pipelineLogs[index]}</p>
+                </div>
+              </div>
+            </motion.div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function ExtractedEvidencePanel({
+  facts,
+  claim,
+}: {
+  facts: string[][];
+  claim: SignedClaimPackage;
+}) {
+  const extendedFacts = [
+    ...facts.filter(([label]) => !["Eligible", "Payout"].includes(label)),
+    ["Claimant", claim.policy.claimant],
+    ["Scheduled arrival", formatDate(claim.observation.scheduledArrival)],
+    ["Observed arrival", formatDate(claim.observation.observedArrival)],
+    ["Evidence hash", claim.evidence.evidenceHash.slice(0, 24) + "..."],
+  ];
+
+  return (
+    <div className="glass-card rounded-[2rem] p-5 sm:p-6">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.24em] text-fuchsia-300">Normalized evidence</p>
+          <h3 className="mt-2 text-2xl font-black">Extracted evidence panel</h3>
+        </div>
+        <span className="rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-xs font-bold text-zinc-400">
+          AI extracts. Rules decide.
+        </span>
+      </div>
+      <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {extendedFacts.map(([label, value]) => (
+          <div key={label} className="rounded-2xl border border-white/8 bg-black/25 p-4">
+            <div className="text-xs uppercase tracking-[0.18em] text-zinc-500">{label}</div>
+            <div className="mt-2 break-words text-sm font-bold capitalize text-zinc-100">{value}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function VerdictPanel({ result }: { result: AnalyzeResponse }) {
+  const claim = result.claimPackage;
+  const eligible = claim.verdict.eligible;
+  return (
+    <div
+      className={cn(
+        "rounded-[2rem] border p-5 sm:p-6",
+        eligible
+          ? "border-emerald-300/25 bg-emerald-300/[0.065] shadow-[0_0_55px_rgba(16,185,129,.12)]"
+          : "border-amber-300/25 bg-amber-300/[0.065]",
+      )}
+    >
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.24em] text-zinc-400">Claim verdict</p>
+          <h3 className="mt-2 text-3xl font-black tracking-tight">
+            {eligible ? "Qualifying claim" : "Manual review"}
+          </h3>
+        </div>
+        <div className={cn("rounded-3xl px-5 py-4 text-center", eligible ? "bg-emerald-300/15" : "bg-amber-300/15")}>
+          <div className={cn("text-4xl font-black", eligible ? "text-emerald-100" : "text-amber-100")}>
+            {claim.verdict.payoutPercentage}%
+          </div>
+          <div className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-400">tier</div>
+        </div>
+      </div>
+      <div className="mt-6 grid grid-cols-2 gap-3">
+        <MetricTile label="Payout amount" value={money(claim.verdict.payoutAmountMinor, claim.policy.currency)} />
+        <MetricTile label="Delay" value={`${claim.observation.delayHours}h`} />
+      </div>
+      <p className="mt-5 rounded-2xl border border-white/8 bg-black/25 p-4 text-sm leading-6 text-zinc-300">
+        {claim.verdict.reason}
+      </p>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <StatusBadge tone={eligible ? "success" : "warn"}>{eligible ? "Eligible" : "Not final"}</StatusBadge>
+        <StatusBadge tone="info">{result.metrics.runtime.toUpperCase()} runtime</StatusBadge>
+        <StatusBadge tone="neutral">{claim.verdict.failureCodes.length || "0"} failure codes</StatusBadge>
+      </div>
+    </div>
+  );
+}
+
+function ExportPackageCard({ claim, onDownload }: { claim: SignedClaimPackage; onDownload: () => void }) {
+  return (
+    <div className="glass-card rounded-[2rem] p-5 sm:p-6">
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.24em] text-violet-300">Export package</p>
+          <h3 className="mt-2 text-2xl font-black">Signed claim JSON</h3>
+        </div>
+        <Fingerprint className="h-8 w-8 text-pink-200" />
+      </div>
+      <div className="mt-5 space-y-3">
+        <PreviewRow label="Schema" value="klaim.evidence.v1" />
+        <PreviewRow label="Claim ID" value={preview(claim.claimId)} />
+        <PreviewRow label="Oracle public key" value={preview(claim.signature.publicKey)} />
+        <PreviewRow label="Package hash" value={preview(claim.claimId)} />
+      </div>
+      <button
+        onClick={onDownload}
+        className="mt-6 w-full rounded-2xl bg-white px-5 py-4 text-sm font-black text-black transition hover:scale-[1.01]"
+      >
+        <Download className="mr-2 inline h-4 w-4" />
+        Export Signed Claim Package
+      </button>
+    </div>
+  );
+}
+
+function EvidenceCitationsPanel({ claim }: { claim: SignedClaimPackage }) {
+  const fieldNames = ["Observed arrival", "Policy trigger", "Route", "Delay hours"];
+  return (
+    <div className="glass-card rounded-[2rem] p-5 sm:p-6">
+      <p className="text-xs font-bold uppercase tracking-[0.24em] text-cyan-300">Cited source snippets</p>
+      <h3 className="mt-2 text-2xl font-black">Evidence citations</h3>
+      <div className="mt-6 space-y-3">
+        {claim.evidence.citations.map((citation, index) => (
+          <div key={citation.id} className="rounded-2xl border border-white/8 bg-black/25 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="text-sm font-black text-zinc-100">{fieldNames[index] ?? "Evidence field"}</span>
+              <span className="rounded-full bg-cyan-300/10 px-3 py-1 text-xs font-bold text-cyan-200">
+                {citation.confidence ? `${Math.round(citation.confidence * 100)}% confidence` : "cited"}
+              </span>
+            </div>
+            <p className="mt-3 text-sm leading-6 text-zinc-300">“{citation.excerpt}”</p>
+            <div className="mt-3 font-mono text-xs text-zinc-500">
+              {citation.filename} · {citation.sha256.slice(0, 18)}...
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ValidationWarningsPanel({ claim }: { claim: SignedClaimPackage }) {
+  const warnings = [
+    "Date normalized from human-readable input",
+    "Port mapped using demo alias table",
+    "Signature generated by demo oracle",
+    ...claim.evidence.warnings,
+  ];
+  return (
+    <div className="glass-card rounded-[2rem] p-5 sm:p-6">
+      <p className="text-xs font-bold uppercase tracking-[0.24em] text-amber-300">Validation notes</p>
+      <h3 className="mt-2 text-2xl font-black">Warnings</h3>
+      <div className="mt-6 space-y-3">
+        {warnings.map((warning) => (
+          <div key={warning} className="rounded-2xl border border-amber-300/18 bg-amber-300/[0.055] p-4">
+            <div className="flex gap-3">
+              <CircleDot className="mt-0.5 h-4 w-4 shrink-0 text-amber-200" />
+              <p className="text-sm leading-6 text-amber-50/80">{warning}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -750,6 +1188,68 @@ function SectionKicker({ eyebrow, title }: { eyebrow: string; title: string }) {
   );
 }
 
+function stageStatus(index: number, activeStep: number, isProcessing: boolean, hasError: boolean) {
+  if (hasError && index === activeStep) return "error";
+  if (isProcessing && index === activeStep) return "running";
+  if (index <= activeStep) return "success";
+  return "pending";
+}
+
+function MetricTile({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-2xl border border-white/8 bg-black/25 p-4">
+      <div className="text-[10px] font-black uppercase tracking-[0.18em] text-zinc-500">{label}</div>
+      <div className="mt-2 text-lg font-black text-white">{value}</div>
+    </div>
+  );
+}
+
+function StatusBadge({
+  tone,
+  children,
+}: {
+  tone: "success" | "warn" | "info" | "neutral";
+  children: React.ReactNode;
+}) {
+  return (
+    <span
+      className={cn(
+        "rounded-full border px-3 py-1 text-xs font-black uppercase tracking-[0.14em]",
+        tone === "success" && "border-emerald-300/25 bg-emerald-300/10 text-emerald-100",
+        tone === "warn" && "border-amber-300/25 bg-amber-300/10 text-amber-100",
+        tone === "info" && "border-cyan-300/25 bg-cyan-300/10 text-cyan-100",
+        tone === "neutral" && "border-white/10 bg-white/[0.04] text-zinc-300",
+      )}
+    >
+      {children}
+    </span>
+  );
+}
+
+function PreviewRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-center justify-between gap-4 rounded-2xl border border-white/8 bg-black/25 px-4 py-3">
+      <span className="text-xs font-bold uppercase tracking-[0.16em] text-zinc-500">{label}</span>
+      <span className="font-mono text-xs text-zinc-200">{value}</span>
+    </div>
+  );
+}
+
+function preview(value: string) {
+  if (value.length <= 24) return value;
+  return `${value.slice(0, 10)}...${value.slice(-8)}`;
+}
+
+function formatDate(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat("en", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "UTC",
+  }).format(date);
+}
+
 function mockFileList() {
   return [
     { name: "sample-policy.pdf", size: 9670, type: "application/pdf" },
@@ -770,4 +1270,3 @@ function formatBytes(bytes: number) {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
-
