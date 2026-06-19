@@ -2,13 +2,13 @@ import { randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import pdf from "pdf-parse";
-import { analyzeWithQvac } from "./qvac.js";
-import { canonicalJson, sha256, signPayload } from "./crypto.js";
-import { evaluateEvidence } from "./policy.js";
+import { analyzeWithQvac } from "./qvac";
+import { canonicalJson, sha256, signPayload } from "./crypto";
+import { evaluateEvidence } from "./policy";
 import type {
   AnalysisMetrics,
   SignedClaimPackage,
-} from "./types.js";
+} from "./types";
 
 export interface UploadedDocument {
   originalname: string;

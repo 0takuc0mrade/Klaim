@@ -1,6 +1,6 @@
-import type { ExtractedEvidence, SourceCitation } from "./types.js";
-import { extractedEvidenceSchema } from "./types.js";
-import { sampleCitations, sampleEvidence } from "./fixtures.js";
+import type { ExtractedEvidence, SourceCitation } from "./types";
+import { extractedEvidenceSchema } from "./types";
+import { sampleCitations, sampleEvidence } from "./fixtures";
 
 interface SourceDocument {
   filename: string;
@@ -228,7 +228,7 @@ export async function analyzeWithQvac(
     return { evidence: sampleEvidence, citations: sampleCitations };
   }
 
-  const qvac = await import("@qvac/sdk");
+  const qvac = (await import("@qvac/sdk")) as any;
   const modelRegistry = (await import("@qvac/sdk/models")) as Record<string, unknown>;
   qvac.profiler.enable({ mode: "verbose", includeServerBreakdown: true });
 

@@ -1,6 +1,8 @@
 node_modules/
+.next/
 dist/
 .data/
 .env
 coverage/
 *.log
+*.tsbuildinfo

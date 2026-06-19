@@ -1,4 +1,4 @@
-import type { ClaimVerdict, ExtractedEvidence } from "./types.js";
+import type { ClaimVerdict, ExtractedEvidence } from "./types";
 
 export const DELAY_THRESHOLD_HOURS = 48;
 

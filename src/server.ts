@@ -2,7 +2,7 @@ import express from "express";
 import multer from "multer";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { analyzeDocuments } from "./analysis.js";
+import { analyzeDocuments } from "./analysis";
 
 const app = express();
 const upload = multer({

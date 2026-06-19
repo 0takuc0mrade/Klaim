@@ -1,4 +1,4 @@
-import type { ExtractedEvidence, SourceCitation } from "./types.js";
+import type { ExtractedEvidence, SourceCitation } from "./types";
 
 export const sampleEvidence: ExtractedEvidence = {
   policyNumber: "MRC-CRG-2026-00481",
