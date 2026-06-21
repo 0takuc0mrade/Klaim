@@ -32,7 +32,7 @@ import {
   UploadCloud,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { SignedClaimPackage } from "@/src/types";
+import type { AnchorReceipt, SignedClaimPackage } from "@/src/types";
 
 type AnalyzeResponse = {
   claimPackage: SignedClaimPackage;
@@ -203,6 +203,9 @@ export function KlaimExperience() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [activeStep, setActiveStep] = useState(6);
   const [error, setError] = useState<string | null>(null);
+  const [anchorReceipt, setAnchorReceipt] = useState<AnchorReceipt | null>(null);
+  const [isAnchoring, setIsAnchoring] = useState(false);
+  const [anchorError, setAnchorError] = useState<string | null>(null);
 
   const claim = result.claimPackage;
 
@@ -226,6 +229,8 @@ export function KlaimExperience() {
 
   async function analyze(mode: "files" | "demo") {
     setError(null);
+    setAnchorError(null);
+    setAnchorReceipt(null);
     setIsProcessing(true);
     setActiveStep(0);
     const timer = window.setInterval(() => {
@@ -251,6 +256,27 @@ export function KlaimExperience() {
     } finally {
       window.clearInterval(timer);
       setIsProcessing(false);
+    }
+  }
+
+  async function anchorPackage() {
+    setAnchorError(null);
+    setIsAnchoring(true);
+    try {
+      const response = await fetch("/api/anchor", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(result.claimPackage),
+      });
+      const payload = await response.json();
+      if (!response.ok) {
+        throw new Error(payload.error ?? "Anchor failed");
+      }
+      setAnchorReceipt(payload.receipt);
+    } catch (err) {
+      setAnchorError(err instanceof Error ? err.message : "Anchor failed");
+    } finally {
+      setIsAnchoring(false);
     }
   }
 
@@ -288,6 +314,10 @@ export function KlaimExperience() {
           onAnalyze={() => analyze("files")}
           onDemo={() => analyze("demo")}
           onDownload={downloadPackage}
+          onAnchor={anchorPackage}
+          anchorReceipt={anchorReceipt}
+          isAnchoring={isAnchoring}
+          anchorError={anchorError}
         />
       </section>
       <ScenarioSection />
@@ -308,6 +338,10 @@ function OperatorDashboard({
   onAnalyze,
   onDemo,
   onDownload,
+  onAnchor,
+  anchorReceipt,
+  isAnchoring,
+  anchorError,
 }: {
   files: File[];
   facts: string[][];
@@ -319,6 +353,10 @@ function OperatorDashboard({
   onAnalyze: () => void;
   onDemo: () => void;
   onDownload: () => void;
+  onAnchor: () => void;
+  anchorReceipt: AnchorReceipt | null;
+  isAnchoring: boolean;
+  anchorError: string | null;
 }) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const claim = result.claimPackage;
@@ -347,7 +385,14 @@ function OperatorDashboard({
         />
         <div className="space-y-6">
           <VerdictPanel result={result} />
-          <ExportPackageCard claim={claim} onDownload={onDownload} />
+          <ExportPackageCard
+            claim={claim}
+            onDownload={onDownload}
+            onAnchor={onAnchor}
+            anchorReceipt={anchorReceipt}
+            isAnchoring={isAnchoring}
+            anchorError={anchorError}
+          />
         </div>
       </div>
       <ExtractedEvidencePanel facts={facts} claim={claim} />
@@ -642,7 +687,21 @@ function VerdictPanel({ result }: { result: AnalyzeResponse }) {
   );
 }
 
-function ExportPackageCard({ claim, onDownload }: { claim: SignedClaimPackage; onDownload: () => void }) {
+function ExportPackageCard({
+  claim,
+  onDownload,
+  onAnchor,
+  anchorReceipt,
+  isAnchoring,
+  anchorError,
+}: {
+  claim: SignedClaimPackage;
+  onDownload: () => void;
+  onAnchor: () => void;
+  anchorReceipt: AnchorReceipt | null;
+  isAnchoring: boolean;
+  anchorError: string | null;
+}) {
   return (
     <div className="glass-card rounded-[2rem] p-5 sm:p-6">
       <div className="flex items-center justify-between gap-4">
@@ -658,13 +717,58 @@ function ExportPackageCard({ claim, onDownload }: { claim: SignedClaimPackage; o
         <PreviewRow label="Oracle public key" value={preview(claim.signature.publicKey)} />
         <PreviewRow label="Package hash" value={preview(claim.claimId)} />
       </div>
-      <button
-        onClick={onDownload}
-        className="mt-6 w-full rounded-2xl bg-white px-5 py-4 text-sm font-black text-black transition hover:scale-[1.01]"
-      >
-        <Download className="mr-2 inline h-4 w-4" />
-        Export Signed Claim Package
-      </button>
+      <div className="mt-6 grid gap-3">
+        <button
+          onClick={onDownload}
+          className="w-full rounded-2xl bg-white px-5 py-4 text-sm font-black text-black transition hover:scale-[1.01]"
+        >
+          <Download className="mr-2 inline h-4 w-4" />
+          Export Signed Claim Package
+        </button>
+        <button
+          onClick={onAnchor}
+          disabled={isAnchoring}
+          className="w-full rounded-2xl border border-cyan-300/20 bg-cyan-300/[0.07] px-5 py-4 text-sm font-black text-cyan-50 transition hover:border-cyan-300/45 hover:bg-cyan-300/12 disabled:opacity-50"
+        >
+          <Fingerprint className="mr-2 inline h-4 w-4" />
+          {isAnchoring ? "Anchoring hash locally..." : "Anchor Evidence Hash"}
+        </button>
+      </div>
+
+      <div className="mt-5 rounded-2xl border border-white/8 bg-black/25 p-4">
+        <div className="text-xs font-black uppercase tracking-[0.18em] text-zinc-500">
+          Optional audit anchor
+        </div>
+        <p className="mt-2 text-sm leading-6 text-zinc-400">
+          Only the package hash is anchored. Private documents, citations, images, and payout recipient data stay local.
+          Public testnet target: Base Sepolia.
+        </p>
+      </div>
+
+      {anchorError && (
+        <div className="mt-4 rounded-2xl border border-red-400/30 bg-red-500/10 p-4 text-sm text-red-100">
+          {anchorError}
+        </div>
+      )}
+
+      {anchorReceipt && (
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mt-4 space-y-3 rounded-2xl border border-emerald-300/20 bg-emerald-300/[0.06] p-4"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-sm font-black text-emerald-100">Anchor receipt saved</span>
+            <span className="rounded-full bg-emerald-300/10 px-3 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-emerald-100">
+              {anchorReceipt.mode}
+            </span>
+          </div>
+          <PreviewRow label="Anchor ID" value={preview(anchorReceipt.anchorId)} />
+          <PreviewRow label="Package hash" value={preview(anchorReceipt.packageHash)} />
+          <PreviewRow label="Evidence hash" value={preview(anchorReceipt.evidenceHash)} />
+          <PreviewRow label="Anchored at" value={formatDate(anchorReceipt.anchoredAt)} />
+        </motion.div>
+      )}
     </div>
   );
 }

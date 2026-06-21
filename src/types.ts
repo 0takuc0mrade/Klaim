@@ -83,3 +83,17 @@ export interface AnalysisMetrics {
   sourceCount: number;
   profiler?: unknown;
 }
+
+export interface AnchorReceipt {
+  version: "klaim.anchor.v1";
+  mode: "local";
+  claimId: string;
+  schemaVersion: "klaim.evidence.v1";
+  evidenceHash: string;
+  packageHash: string;
+  anchoredAt: string;
+  anchorId: string;
+  storedAt: string;
+  publicDataOnly: true;
+  privateFieldsExcluded: string[];
+}
